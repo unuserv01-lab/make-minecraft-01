@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#08222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>TIDEPOOL — voxel tide-pool sandbox</title>
+<style>
+  :root { --ui: rgba(7, 26, 35, 0.72); --edge: rgba(180, 232, 240, 0.35); --ink: #eaf7f8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06171f; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); touch-action: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; touch-action: none; }
+
+  /* Touch controls: a bottom bar of real buttons, hidden on a mouse-only desktop. */
+  #touch-ui {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: none; align-items: flex-end; justify-content: space-between;
+    gap: 8px; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right));
+    pointer-events: none; z-index: 5;
+  }
+  body.touch #touch-ui { display: flex; }
+  .cluster { display: flex; gap: 8px; align-items: flex-end; pointer-events: none; }
+  .cluster > * { pointer-events: auto; }
+  button {
+    -webkit-user-select: none; user-select: none; touch-action: none;
+    background: var(--ui); color: var(--ink); border: 2px solid var(--edge);
+    border-radius: 14px; font: inherit; font-weight: 700; padding: 0;
+    min-width: 56px; height: 56px; letter-spacing: 0.02em;
+    backdrop-filter: blur(4px); cursor: pointer;
+  }
+  button:active, button.on { background: rgba(70, 196, 214, 0.55); border-color: #d6fbff; }
+  #btn-left, #btn-right { width: 64px; height: 64px; font-size: 26px; }
+  #btn-jump { width: 70px; height: 64px; font-size: 14px; }
+  #btn-mode { width: 104px; height: 64px; font-size: 15px; }
+  #btn-restart, #btn-mute { width: 48px; height: 44px; font-size: 18px; border-radius: 12px; }
+  .slot { width: 62px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; }
+  .slot .swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.35); }
+  .slot .n { position: absolute; opacity: 0; }
+  .slot b { font-size: 12px; font-weight: 800; }
+  .slot small { font-size: 10px; opacity: 0.8; }
+  #btn-tools { display: flex; gap: 6px; align-items: center; }
+  @media (max-height: 420px) {
+    button { border-radius: 10px; }
+    #btn-left, #btn-right, #btn-jump, #btn-mode, .slot { height: 52px; }
+    #btn-left, #btn-right { width: 56px; }
+    .slot { width: 56px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="TIDEPOOL: a voxel tide pool. Mine shells in the basin, build a tower at the flag, and stay above the rising tide."></canvas>
+
+<div id="touch-ui" aria-hidden="true">
+  <div class="cluster">
+    <button id="btn-left"  aria-label="Gerak kiri">◀</button>
+    <button id="btn-right" aria-label="Gerak kanan">▶</button>
+    <button id="btn-jump"  aria-label="Lompat / berenang">LOMPAT</button>
+  </div>
+  <div class="cluster">
+    <button id="btn-mode" aria-label="Ganti mode tambang atau bangun">TAMBANG</button>
+    <button class="slot" data-slot="0" aria-label="Slot 1 Pasir"><span class="swatch" style="background:#e6cd86"></span><b>PASIR</b><small data-count="0">0</small></button>
+    <button class="slot" data-slot="1" aria-label="Slot 2 Karang"><span class="swatch" style="background:#ff7a6b"></span><b>KARANG</b><small data-count="1">0</small></button>
+    <button class="slot" data-slot="2" aria-label="Slot 3 Rumput laut"><span class="swatch" style="background:#3faf72"></span><b>RUMPUT</b><small data-count="2">0</small></button>
+  </div>
+  <div class="cluster">
+    <div id="btn-tools">
+      <button id="btn-mute" aria-label="Bunyi hidup atau mati">♪</button>
+      <button id="btn-restart" aria-label="Mulai ulang">↻</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
