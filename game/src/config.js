@@ -1,28 +1,38 @@
-// Every tuning number of TIDEPOOL: the world's grid, the tide, the blocks, the body and the goals.
-// One tile is one block; rows grow downward, so row 34 is deeper than row 24.
+// TIDEPOOL's tuning sheet. One number lives here once, and every module reads it from here.
+// Tile coordinates: x runs left to right, y runs down, so a bigger row number is deeper water.
 
-/** Fixed simulation step, in seconds. */
+/** The simulation advances in this fixed slice of time, in seconds. */
 export const STEP = 1 / 60;
-/** The drawing surface in pixels; index.html scales it to the window with object-fit: contain. */
+
+/** Canvas resolution in pixels; the page stretches it to fit the window. */
 export const VIEW = { width: 1280, height: 720 };
-/** One tile on screen, in pixels. */
+
+/** Pixels per block on screen. */
 export const TILE = 40;
-/** 64x64 blocks. The basin runs across columns 24..40, the land surface sits near row 24. */
+
+/** The whole pool is 64 by 64 blocks, with the normal ground around row 24. */
 export const WORLD = { width: 64, height: 64, surface: 24 };
-/** The central tide pool. */
-export const BASIN = { left: 24, right: 40, floor: 28, rim: 24 };
-/** The tide: a 45 s breath between row 34 (low) and row 26.5 (high), and 8 s of air. */
+
+/** The hollow centre of the map: columns 24..40, rim at row 24, floor at row 28. */
+export const BASIN = { left: 24, right: 40, rim: 24, floor: 28 };
+
+/** One tide breath lasts 45 s, between row 34 at dead low and row 26.5 at high. */
 export const TIDE = { cycle: 45, low: 34, high: 26.5, drown: 8 };
-/** Shells hidden in the basin rock, and how many fill the quota. */
+
+/** Shells buried in the basin rock, and how many of them finish the first objective. */
 export const SHELLS = 26;
 export const SHELL_GOAL = 20;
-/** The tower: an empty flag column, and the blocks stacked there to win. */
+
+/** The flag stands on column 48; five blocks stacked above its ground win the run. */
 export const FLAG = { column: 48, height: 4, goal: 5 };
-/** Mine/place reach, in tiles, from the middle of the body. */
+
+/** How far the diver can reach from the centre of the body, in tiles. */
 export const REACH = 5.5;
-/** Percussion of a strike while the mouse or finger is held, in seconds. */
+
+/** Seconds between two automatic strikes while the mouse button stays down. */
 export const STRIKE_EVERY = 0.16;
 
+// Block ids. AIR and WATER are passable; everything else blocks the diver.
 export const AIR = 0;
 export const GRASS = 1;
 export const ROCK = 2;
@@ -33,7 +43,8 @@ export const SHELL = 6;
 export const WATER = 7;
 export const BEDROCK = 8;
 
-/** Every block kind: its name, colour, whether it is solid, how many strikes it takes, and what it drops. */
+// One row per block kind. `wet` is the darker face shown below the water line, `strikes` is how many
+// hits it takes at low tide on dry land, and `drop` is the inventory item it leaves behind.
 export const BLOCKS = [
   { name: 'Air', color: null, solid: false, strikes: 0, drop: null },
   { name: 'Rumput', color: '#4c8f4e', wet: '#39703c', solid: true, strikes: 2, drop: null },
@@ -46,14 +57,15 @@ export const BLOCKS = [
   { name: 'Batu dasar', color: '#2b303c', solid: true, strikes: 99, drop: null },
 ];
 
-/** The three inventory slots, in hotbar order (keys 1 to 3). */
+// The three hotbar slots, in key order: 1 sand, 2 coral, 3 kelp.
 export const INVENTORY = [
   { id: SAND, name: 'Pasir' },
   { id: CORAL, name: 'Karang' },
   { id: KELP, name: 'Rumput laut' },
 ];
 
-/** What the run starts with, so a tower is possible before any sand is mined. */
+/** Starting stock per slot, enough for a short tower before any digging. */
 export const START_BAG = [6, 3, 2];
 
+/** Body size in tiles and the movement numbers the diver uses on land and in water. */
 export const PLAYER = { width: 0.72, height: 1.66, speed: 5.4, swim: 3.4, jump: 11.2, gravity: 30 };

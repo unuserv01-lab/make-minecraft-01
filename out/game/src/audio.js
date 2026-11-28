@@ -1,6 +1,6 @@
-// All of TIDEPOOL's sound, synthesised with WebAudio: a filtered-noise surf that swells with the tide,
-// a blub when a shell comes up, a knock for a strike, a thud for a placed block, and little win and
-// drown phrases. No files, no network. An AudioContext starts only on the first gesture.
+// TIDEPOOL's sound is made, not loaded: filtered noise for the surf, short tones and noise bursts for
+// digging, placing, shells, winning and drowning. Nothing touches the network, and the AudioContext
+// only starts after the first real gesture.
 let ctx = null;
 let master = null;
 let surfGain = null;
@@ -8,46 +8,48 @@ let surfFilter = null;
 let muted = false;
 let started = false;
 
-function noiseBuffer(seconds) {
-  const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+const MASTER_LEVEL = 0.45;
+
+function makeNoise(seconds) {
+  const frames = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+  const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < length; i += 1) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
-    data[i] = last * 3.5;
+  let brown = 0;
+  for (let i = 0; i < frames; i += 1) {
+    brown = (brown + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = brown * 3.5;
   }
   return buffer;
 }
 
-/** Start (or resume) the audio graph. Safe to call on every gesture. */
+/** Build the audio graph on first call; afterwards just resume it if the browser paused it. */
 export function initAudio() {
   if (ctx === null) {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return;
     ctx = new Ctor();
+
     master = ctx.createGain();
-    master.gain.value = 0.45;
+    master.gain.value = MASTER_LEVEL;
     master.connect(ctx.destination);
 
-    const source = ctx.createBufferSource();
-    source.buffer = noiseBuffer(4);
-    source.loop = true;
+    const surf = ctx.createBufferSource();
+    surf.buffer = makeNoise(4);
+    surf.loop = true;
     surfFilter = ctx.createBiquadFilter();
     surfFilter.type = 'lowpass';
     surfFilter.frequency.value = 520;
     surfGain = ctx.createGain();
-    surfGain.gain.value = 0.0;
-    source.connect(surfFilter).connect(surfGain).connect(master);
-    source.start();
+    surfGain.gain.value = 0;
+    surf.connect(surfFilter).connect(surfGain).connect(master);
+    surf.start();
 
-    // A slow swell in the filter, like a wave rolling in and back out.
+    // Slow filter swell, so the surf rolls in and out on its own.
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.09;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 180;
-    lfo.connect(lfoGain).connect(surfFilter.frequency);
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 180;
+    lfo.connect(lfoDepth).connect(surfFilter.frequency);
     lfo.start();
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -59,14 +61,14 @@ export function initAudio() {
 
 export function setMuted(value) {
   muted = value;
-  if (master) master.gain.value = muted ? 0 : 0.45;
+  if (master) master.gain.value = muted ? 0 : MASTER_LEVEL;
 }
 
 export function isMuted() {
   return muted;
 }
 
-/** The surf follows the tide: loud and bright when the basin is full, a whisper when it drains. */
+/** Tie the surf to the tide: loud and bright at high water, a whisper at dead low. */
 export function setTide(fill) {
   if (!surfGain || !ctx) return;
   const now = ctx.currentTime;
@@ -95,14 +97,14 @@ function burst({ cutoff = 900, time = 0.18, gain = 0.16, delay = 0 }) {
   if (!ctx) return;
   const at = ctx.currentTime + delay;
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(0.4);
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = cutoff;
+  src.buffer = makeNoise(0.4);
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = cutoff;
   const amp = ctx.createGain();
   amp.gain.setValueAtTime(gain, at);
   amp.gain.exponentialRampToValueAtTime(0.0001, at + time);
-  src.connect(filter).connect(amp).connect(master);
+  src.connect(band).connect(amp).connect(master);
   src.start(at);
   src.stop(at + time + 0.02);
 }

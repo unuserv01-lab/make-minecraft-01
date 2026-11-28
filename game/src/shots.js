@@ -1,10 +1,9 @@
-// The screenshot scenes behind ?shot=start|play|fail|win. Each one builds a real state from the seed
-// and runs the real rules forward, so the same seed always gives the same frame.
-import {
-  AIR, FLAG, SAND, SHELL_GOAL, STEP, TIDE, TILE,
-} from './config.js';
+// The four demo scenes behind ?shot=start|play|fail|win. Each one resets the real game, then runs the
+// real rules forward from the seed, so a seed always produces the same frame.
+import { AIR, FLAG, SAND, SHELL, SHELL_GOAL, STEP, TIDE, TILE } from './config.js';
 import { MODE_LOST, MODE_PLAY, MODE_TITLE, MODE_WON, TOOL_MINE } from './game.js';
 
+// An intent object that presses nothing.
 const idle = (over = {}) => ({
   move: 0, jump: false, toggle: false, slotPick: -1, click: 0, digHeld: false,
   cell: { x: 0, y: 0 }, ...over,
@@ -14,7 +13,7 @@ function advance(game, seconds) {
   for (let t = 0; t < seconds; t += STEP) game.step(STEP, idle());
 }
 
-/** Put the diver at a tile column, standing on that column's ground. */
+/** Stand the diver on a column's ground, at the given body height. */
 function standAt(game, column, height = 1.66) {
   const b = game.player.body;
   b.x = column + 0.5 - 0.36;
@@ -23,7 +22,7 @@ function standAt(game, column, height = 1.66) {
   b.vy = 0;
 }
 
-/** Open a shaft under the diver, so the tide fills it and the air bar shows. */
+/** Cut a two-wide shaft under the pool floor and drop the diver into it. */
 function diveShaft(game, column, depth) {
   const w = game.world;
   for (let dy = 0; dy < depth; dy += 1) {
@@ -37,13 +36,14 @@ function diveShaft(game, column, depth) {
   b.vy = 0;
 }
 
+/** Open `count` shells (optionally only in some columns) and stock the bag. */
 function collect(game, count, columns) {
   const w = game.world;
   const shells = w.state.shells.filter(([x]) => !columns || columns.includes(x));
   let taken = 0;
   for (const [x, y] of shells) {
     if (taken >= count) break;
-    if (w.get(x, y) !== 6) continue;
+    if (w.get(x, y) !== SHELL) continue;
     w.set(x, y, AIR);
     taken += 1;
   }
@@ -51,7 +51,7 @@ function collect(game, count, columns) {
   game.run.bag = [8, 4, 3];
 }
 
-/** Set the game to a named scene and return where the pointer should rest. */
+/** Set up a named scene and report where the pointer should rest, in view pixels. */
 export function stageShot(name, game) {
   game.reset();
   const run = game.run;
@@ -65,7 +65,7 @@ export function stageShot(name, game) {
   if (name === 'win') {
     run.mode = MODE_PLAY;
     run.tool = TOOL_MINE;
-    advance(game, TIDE.cycle); // one full breath returns the tide to its high line
+    advance(game, TIDE.cycle); // one full breath brings the tide back to high water
     collect(game, SHELL_GOAL);
     const top = w.state.surface[FLAG.column];
     for (let i = 1; i <= FLAG.goal; i += 1) w.set(FLAG.column, top - i, SAND);
@@ -81,7 +81,7 @@ export function stageShot(name, game) {
 
   if (name === 'fail') {
     run.mode = MODE_PLAY;
-    advance(game, TIDE.cycle); // high water, so the shaft and the diver are under it
+    advance(game, TIDE.cycle); // high water, so the shaft and diver sit under it
     collect(game, 13);
     diveShaft(game, 31, 3);
     run.tool = TOOL_MINE;
@@ -97,9 +97,9 @@ export function stageShot(name, game) {
     return { x: 31.5 * TILE - game.camera.x, y: 29.5 * TILE - game.camera.y };
   }
 
-  // play: high tide, wet floor, a diver deep in a shaft with the air bar running.
+  // play: high tide, wet floor, the diver deep in a shaft with the air bar running.
   run.mode = MODE_PLAY;
-  advance(game, TIDE.cycle); // stay at high water; half a cycle would strand the scene at dead low
+  advance(game, TIDE.cycle); // full cycle, so the scene starts at high water again
   collect(game, 7);
   diveShaft(game, 31, 2);
   run.tool = TOOL_MINE;

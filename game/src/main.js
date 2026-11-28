@@ -1,6 +1,6 @@
-// Boot and the one loop: read the controls, advance the game in fixed 1/60 s steps, paint the frame.
-// Title, play, paused, won and drowned screens. `?seed=N` fixes the pool; `?shot=start|play|fail|win`
-// stages a screenshot scene, paints it twice and sets window.__shotReady.
+// Boot and the single animation loop. Controls are read once per frame, play advances in fixed 1/60 s
+// steps, and the result is painted. `?seed=N` fixes the pool; `?shot=start|play|fail|win` stages a
+// screenshot scene, paints two frames, then sets window.__shotReady.
 import { STEP, VIEW } from './config.js';
 import { createRandom } from './random.js';
 import { MODE_LOST, MODE_PAUSED, MODE_PLAY, MODE_TITLE, MODE_WON, createGame } from './game.js';
@@ -11,15 +11,16 @@ import { initAudio, setMuted } from './audio.js';
 
 const MAX_FRAME = 0.25;
 const BEST_KEY = 'tidepool-best-score';
+
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+const seedFromUrl = Number.parseInt(params.get('seed') ?? '', 10);
+const seed = Number.isInteger(seedFromUrl) ? seedFromUrl : Math.floor(Math.random() * 4294967296);
 
 const canvas = document.getElementById('game');
 const game = createGame(createRandom(seed));
 const renderer = createRenderer(canvas);
-// A small handle for debugging and for staged screenshots; it changes no rules.
+// A small handle for debugging and for staged screenshots; it changes no rule.
 window.__tidepool = game;
 
 function readBest() {
@@ -34,7 +35,7 @@ function writeBest(score) {
   try {
     window.localStorage.setItem(BEST_KEY, String(score));
   } catch {
-    // Storage can be off: the best then lasts this visit only.
+    // Storage may be unavailable; the best score then lasts one visit.
   }
 }
 
@@ -53,17 +54,17 @@ function runShot(name) {
 function runGame() {
   const input = createInput(canvas, VIEW);
   renderer.setTouchUi(input.isTouch);
+
   let accumulator = 0;
   let last = performance.now();
   let best = readBest();
   let wasWinning = false;
-  // A click, tool flip or slot pick waits here until a fixed step actually runs. On a display faster
-  // than 60 Hz a frame can pass with accumulator < STEP, and dropping the input there lost it.
+  // Inputs wait here for a fixed step that actually runs. A 120 Hz display can paint a frame with
+  // accumulator < STEP, and an action dropped in that frame would be lost.
   let pendingClick = 0;
   let pendingToggle = 0;
   let pendingSlot = -1;
 
-  // Mute starts off; the browser gives sound only after the first gesture.
   setMuted(false);
 
   function begin() {
@@ -85,8 +86,8 @@ function runGame() {
     pendingClick += input.takeClick();
     const slotPick = input.takeSlot();
     if (slotPick >= 0) pendingSlot = slotPick;
-    const run = game.run;
 
+    const run = game.run;
     let uiConsumed = restart > 0;
     if (restart > 0) {
       begin();
@@ -103,8 +104,8 @@ function runGame() {
         uiConsumed = true;
       }
     }
-    // The pointer that starts or resumes a run is UI, not a swing, and nothing outside play should
-    // carry a queued action. Clear the queue in both cases.
+
+    // The click that starts or resumes a run is UI, not a swing; nothing outside play keeps a queue.
     if (uiConsumed || run.mode !== MODE_PLAY) {
       pendingClick = 0;
       pendingToggle = 0;
@@ -122,7 +123,6 @@ function runGame() {
         digHeld: input.held() && run.mode === MODE_PLAY,
         cell,
       });
-      // Spend one queued action per step; the rest wait for the next one.
       if (pendingClick > 0) pendingClick -= 1;
       if (pendingToggle > 0) pendingToggle -= 1;
       pendingSlot = -1;

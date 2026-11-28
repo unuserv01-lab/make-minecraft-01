@@ -4,13 +4,15 @@
 [![rank](https://make.fun/badge/make-minecraft-01/unuserv01-lab/make-minecraft-01/rank.svg)](https://make.fun/leaderboard/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
 [![reward](https://make.fun/badge/make-minecraft-01/unuserv01-lab/make-minecraft-01/reward.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
 
-A 2D voxel tide-pool sandbox with a twist: the sea breathes. Every 45 seconds the water drains out of the
-central basin to row 34, then floods back up to row 26.5. Submerged rock turns wet and mines three times
-faster, but the tide floods the shafts you dig — stay under for more than 8 seconds and you drown. Collect
-20 hidden shells, then raise a 5-block tower at the flag on column 48. Plays on desktop Chrome with keyboard
-and mouse, and on a phone in landscape with on-screen controls.
+A 2D voxel sandbox where the sea keeps its own schedule. Every 45 seconds the pool drains from row 26.5
+down to row 34 and then floods back. Any rock under the water line turns wet and mines three times
+faster, but the returning tide fills the shafts you dig: stay under for more than eight seconds and you
+drown. Dig out 20 hidden shells, then stack a five-block tower at the flag on column 48.
 
-## Run it
+Plays in desktop Chrome with keyboard and mouse, and on a phone in landscape with the on-screen
+controls.
+
+## Play locally
 
 ```sh
 node serve.ts
@@ -18,7 +20,7 @@ node serve.ts
 
 Then open http://localhost:8080.
 
-Hand it in with:
+## Hand it in
 
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
